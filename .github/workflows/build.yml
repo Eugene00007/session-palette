@@ -24,7 +24,7 @@ jobs:
           Start-Process -FilePath bin/SessionPalette.exe -ArgumentList '--render', 'demo.png', '--demo', '--select', '1' -Wait
           if (-not (Test-Path demo.png)) { throw 'Render failed' }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: session-palette
           path: |
