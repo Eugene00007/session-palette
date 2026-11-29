@@ -1,0 +1,32 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Render demo screenshot
+        shell: pwsh
+        run: |
+          Start-Process -FilePath bin/SessionPalette.exe -ArgumentList '--render', 'demo.png', '--demo', '--select', '1' -Wait
+          if (-not (Test-Path demo.png)) { throw 'Render failed' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: session-palette
+          path: |
+            bin/SessionPalette.exe
+            demo.png

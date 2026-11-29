@@ -1,0 +1,35 @@
+name: Bug report
+description: Something shows wrong or does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw and what you expected.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+  - type: input
+    id: claude
+    attributes:
+      label: Claude desktop app version
+    validations:
+      required: true
+  - type: input
+    id: palette
+    attributes:
+      label: Session Palette version
+      description: Run SessionPalette.exe --version or check the release tag.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Last lines of %TEMP%\session-palette.log. Remove anything you don't want to share.
+      render: text

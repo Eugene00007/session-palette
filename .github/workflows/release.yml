@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Checksums
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash bin/SessionPalette.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  SessionPalette.exe" | Set-Content -Encoding ascii bin/SHA256SUMS.txt
+          Get-Content bin/SHA256SUMS.txt
+
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: bin/SessionPalette.exe
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          $lines = Get-Content CHANGELOG.md
+          $head = '^## \[' + [regex]::Escape($version) + '\]'
+          $start = -1
+          for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match $head) { $start = $i; break } }
+          $notes = @()
+          if ($start -ge 0) {
+            for ($i = $start + 1; $i -lt $lines.Count -and $lines[$i] -notmatch '^## ' -and $lines[$i] -notmatch '^\[.+\]: '; $i++) { $notes += $lines[$i] }
+          }
+          $notes += '', 'Verify: `gh attestation verify SessionPalette.exe --repo ${{ github.repository }}` and compare the hash with SHA256SUMS.txt.'
+          $notes -join "`n" | Set-Content -Encoding utf8 notes.md
+          gh release create '${{ github.ref_name }}' bin/SessionPalette.exe bin/SHA256SUMS.txt --title "Session Palette $version" --notes-file notes.md

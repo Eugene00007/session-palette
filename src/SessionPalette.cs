@@ -9,11 +9,18 @@ using System.Drawing.Text;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+
+[assembly: AssemblyTitle("Session Palette")]
+[assembly: AssemblyProduct("Session Palette")]
+[assembly: AssemblyDescription("Tray switcher for Claude Code sessions in the Claude desktop app")]
+[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyFileVersion("0.1.0.0")]
 
 enum Stage { NeedsYou, Running, Error, Review, Done }
 
@@ -2293,12 +2300,20 @@ class Palette : Form
 
     public static void OpenSession(string id)
     {
+        if (string.IsNullOrEmpty(id) || !id.All(c => char.IsLetterOrDigit(c) || c == '_' || c == '-')) return;
         Launch("claude://claude.ai/epitaxy/" + id);
     }
 
+    // Only web and Claude links are handed to the shell, never paths or other protocols from session files.
     static void Launch(string target)
     {
-        try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
+        Uri uri;
+        if (!Uri.TryCreate(target, UriKind.Absolute, out uri) || (uri.Scheme != "https" && uri.Scheme != "claude"))
+        {
+            Log("open refused: unsupported link");
+            return;
+        }
+        try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); }
         catch (Exception ex) { Log("open failed: " + ex.Message); }
     }
 
@@ -2628,6 +2643,12 @@ static class Program
         // A tray app must not stop on a modal error dialog; log and keep running.
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (s, e) => Palette.Log("error: " + e.Exception);
+
+        if (args.Length >= 1 && args[0] == "--version")
+        {
+            Console.WriteLine("Session Palette " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
+            return 0;
+        }
 
         if (args.Length >= 2 && args[0] == "--dump")
             return Palette.Dump(args[1], Option(args, "--window") == "7d");

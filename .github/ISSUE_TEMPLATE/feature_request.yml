@@ -1,0 +1,11 @@
+name: Feature request
+description: An idea for Session Palette
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: What you are trying to do, and what is missing today.
+    validations:
+      required: true
