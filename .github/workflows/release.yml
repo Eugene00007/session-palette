@@ -26,7 +26,7 @@ jobs:
           "$hash  SessionPalette.exe" | Set-Content -Encoding ascii bin/SHA256SUMS.txt
           Get-Content bin/SHA256SUMS.txt
 
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: bin/SessionPalette.exe
 
